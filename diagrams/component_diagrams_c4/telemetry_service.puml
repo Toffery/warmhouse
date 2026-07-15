@@ -1,0 +1,28 @@
+@startuml telemetry_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+ContainerDb_Ext(telemetry_db, "Telemetry Database", "InfluxDB", "Данные телеметрии")
+
+Container_Boundary(telemetry_service_boundary, "Сервис телеметрии") {
+  Component(telemetry_controller, "Telemetry Controller", "HTTP Controller", "Принимает REST-запросы на получение истории и текущих измерений")
+  Component(telemetry_query_service, "Telemetry Query Service", "Application Service", "Выполняет запросы временных рядов, агрегаций и текущих значений")
+  Component(telemetry_event_consumer, "Telemetry Event Consumer", "Message Consumer", "Получает события измерений и изменения состояний устройств из брокера")
+  Component(telemetry_ingestion_service, "Telemetry Ingestion Service", "Application Service", "Проверяет, нормализует и сохраняет входящие телеметрические события")
+  Component(telemetry_repository, "Telemetry Repository", "Repository", "Читает и сохраняет данные телеметрии")
+}
+
+Rel(api_gateway, telemetry_controller, "Запрашивает историю и текущие измерения", "HTTPS/REST")
+Rel(telemetry_controller, telemetry_query_service, "Передает параметры запроса")
+Rel(telemetry_query_service, telemetry_repository, "Читает/обновляет данные телеметрии")
+
+Rel(message_broker, telemetry_event_consumer, "Доставляет события измерений и изменения состояний устройств")
+Rel(telemetry_event_consumer, telemetry_ingestion_service, "Передает событие на обработку")
+Rel(telemetry_ingestion_service, telemetry_repository, "Сохраняет нормализованные измерения и события")
+
+Rel(telemetry_repository, telemetry_db, "Читает/записывает данные", "InfluxDB API")
+
+@enduml

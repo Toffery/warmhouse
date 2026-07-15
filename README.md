@@ -75,15 +75,31 @@
 
 **Диаграмма контейнеров (Containers)**
 
-Добавьте диаграмму.
+![Диаграмма контейнеров](diagrams/container_diagram_c4.png)
 
 **Диаграмма компонентов (Components)**
 
-Добавьте диаграмму для каждого из выделенных микросервисов.
+![Диаграмма компонентов сервиса пользователей и домов](diagrams/component_diagrams_c4/users_homes_component_diagram.png)
+
+![Диаграмма компонентов сервиса управления устройствами](diagrams/component_diagrams_c4/device_component_diagram.png)
+
+![Диаграмма компонентов Device Gateway](diagrams/component_diagrams_c4/device_gateway_component_diagram.png)
+
+![Диаграмма компонентов сервиса телеметрии](diagrams/component_diagrams_c4/telemetry_component_diagram.png)
+
+![Диаграмма компонентов сервиса отопления](diagrams/component_diagrams_c4/heating_component_diagram.png)
+
+![Диаграмма компонентов сервиса освещения](diagrams/component_diagrams_c4/lighting_service_diagram.png)
+
+![Диаграмма компонентов сервиса управления воротами](diagrams/component_diagrams_c4/gates_component_diagram.png)
+
+![Диаграмма компонентов сервиса видеонаблюдения](diagrams/component_diagrams_c4/video_component_diagram.png)
+
+![Диаграмма компонентов сервиса управления автоматизацией](diagrams/component_diagrams_c4/automation_component_diagram.png)
 
 **Диаграмма кода (Code)**
 
-Добавьте одну диаграмму или несколько.
+![Диаграмма последовательности обработки события сервисом автоматизации](diagrams/code_automation_sequence.png)
 
 # Задание 3. Разработка ER-диаграммы
 
@@ -153,5 +169,4 @@ Locations - название комнаты, sensorId - идентификато
 Должно при каждом вызове отображаться разное значение температуры
 
 Ревьюер будет проверять точно так же.
-
 

@@ -1,0 +1,42 @@
+@startuml automation_sequence
+
+title Обработка события сервисом автоматизации
+
+participant "Message Broker" as Broker
+participant "Automation Event Consumer" as Consumer
+participant "Automation Manager" as Manager
+database "Automation Repository" as Repository
+participant "Conflict Resolver" as Resolver
+participant "Automation Command Publisher" as Publisher
+
+Broker -> Consumer: Событие измерения, движения или изменения состояния устройства
+Consumer -> Manager: Обработать событие
+
+Manager -> Repository: Найти активные сценарии по типу события, устройству и дому
+Repository --> Manager: Активные сценарии
+
+loop Для каждого сценария
+  Manager -> Manager: Проверить триггер сценария
+  Manager -> Manager: Проверить условия сценария
+
+  alt Условия сценария выполнены
+    Manager -> Manager: Сформировать команды из действий сценария
+  else Условия сценария не выполнены
+    Manager -> Manager: Пропустить сценарий
+  end
+end
+
+Manager -> Resolver: Разрешить конфликты между командами, приоритетами и политиками
+Resolver -> Repository: Получить политики разрешения конфликтов
+Repository --> Resolver: Политики конфликтов
+
+alt Конфликты разрешены
+  Resolver --> Manager: Разрешенные команды
+  Manager -> Publisher: Опубликовать разрешенные команды
+  Publisher -> Broker: Команды отопления, освещения, ворот или видеонаблюдения
+else Конфликт невозможно разрешить
+  Resolver --> Manager: Отклоненные команды
+  Manager -> Repository: Сохранить отклоненные команды и причину отказа
+end
+
+@enduml

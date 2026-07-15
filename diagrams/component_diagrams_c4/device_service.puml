@@ -1,0 +1,29 @@
+@startuml device_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+Container_Ext(device_gateway, "Device Gateway", "Go", "Адаптирует команды и события между платформой и устройствами партнеров")
+ContainerDb_Ext(device_db, "Devices Database", "PostgreSQL", "Данные устройств")
+
+Container_Boundary(device_service_boundary, "Сервис управления устройствами") {
+  Component(device_controller, "Device Controller", "HTTP Controller", "Принимает REST-запросы управления устройствами")
+  Component(device_registry_service, "Device Registry Service", "Application Service", "Управляет регистрацией устройств, их типами, привязкой к дому и помещению")
+  Component(device_config_service, "Device Config Service", "Application Service", "Управляет конфигурацией устройств, сведениями об адаптерах и техническим статусом подключения")
+  Component(device_repository, "Device Repository", "Repository", "Читает и сохраняет данные устройств")
+}
+
+Rel(api_gateway, device_controller, "Передает запросы управления устройствами", "HTTPS/REST")
+Rel(device_controller, device_registry_service, "Вызывает сценарии управления устройствами")
+Rel(device_controller, device_config_service, "Запрашивает конфигурацию и технический статус устройств")
+
+Rel(device_gateway, device_config_service, "Запрашивает конфигурацию устройств", "HTTPS/REST")
+Rel(device_gateway, device_config_service, "Обновляет статус подключения устройств", "HTTPS/REST")
+
+Rel(device_registry_service, device_repository, "Читает/обновляет данные устройств")
+Rel(device_config_service, device_repository, "Читает/обновляет данные устройств")
+
+Rel(device_repository, device_db, "Читает/записывает данные", "SQL")
+
+@enduml

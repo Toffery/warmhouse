@@ -1,0 +1,37 @@
+@startuml automation_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+ContainerDb_Ext(automation_db, "Automation Database", "PostgreSQL", "Данные автоматизации и пользовательских сценариев")
+
+Container_Boundary(automation_service_boundary, "Сервис управления автоматизацией") {
+  Component(automation_controller, "Automation Controller", "HTTP Controller", "Принимает REST-запросы управления автоматизацией и пользовательскими сценариями")
+  Component(user_scenario_manager, "User Scenario Manager", "Application Service", "Управляет созданием, изменением, включением и отключением пользовательских сценариев")
+  Component(automation_event_consumer, "Automation Event Consumer", "Message Consumer", "Получает события устройств, телеметрии и наблюдения из брокера")
+  Component(automation_manager, "Automation Manager", "Application Service", "Проверяет события, условия сценариев и формирует действия автоматизации")
+  Component(conflict_resolver, "Conflict Resolver", "Service", "Разрешает конфликты между сценариями, системными правилами и приоритетами")
+  Component(automation_repository, "Automation Repository", "Repository", "Читает и сохраняет сценарии, правила, условия, действия, статусы и приоритеты")
+  Component(automation_command_publisher, "Automation Command Publisher", "Message Publisher", "Публикует команды для профильных сервисов")
+}
+
+Rel(api_gateway, automation_controller, "Передает команды управления автоматизацией и сценариями", "HTTPS/REST")
+Rel(automation_controller, user_scenario_manager, "Управляет пользовательскими сценариями")
+Rel(user_scenario_manager, automation_repository, "Читает/сохраняет сценарии и правила")
+
+Rel(message_broker, automation_event_consumer, "Доставляет события для проверки сценариев")
+Rel(automation_event_consumer, automation_manager, "Передает событие на обработку")
+
+Rel(automation_manager, automation_repository, "Получает активные сценарии, условия и приоритеты")
+Rel(automation_manager, conflict_resolver, "Передает набор действий для проверки конфликтов")
+Rel(conflict_resolver, automation_repository, "Читает правила приоритетов и ограничения")
+Rel(conflict_resolver, automation_manager, "Возвращает разрешенные действия")
+
+Rel(automation_manager, automation_command_publisher, "Передает команды для выполнения сценариев")
+Rel(automation_command_publisher, message_broker, "Публикует команды отопления, освещения, ворот и видеонаблюдения")
+
+Rel(automation_repository, automation_db, "Читает/записывает данные", "SQL")
+
+@enduml
