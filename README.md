@@ -79,21 +79,39 @@
 
 **Диаграмма компонентов (Components)**
 
+Сервис пользователей и домов
+
 ![Диаграмма компонентов сервиса пользователей и домов](diagrams/component_diagrams_c4/users_homes_component_diagram.png)
+
+Сервис управления устройствами
 
 ![Диаграмма компонентов сервиса управления устройствами](diagrams/component_diagrams_c4/device_component_diagram.png)
 
+Device Gateway
+
 ![Диаграмма компонентов Device Gateway](diagrams/component_diagrams_c4/device_gateway_component_diagram.png)
+
+Сервис телеметрии
 
 ![Диаграмма компонентов сервиса телеметрии](diagrams/component_diagrams_c4/telemetry_component_diagram.png)
 
+Сервис отопления
+
 ![Диаграмма компонентов сервиса отопления](diagrams/component_diagrams_c4/heating_component_diagram.png)
+
+Сервис освещения
 
 ![Диаграмма компонентов сервиса освещения](diagrams/component_diagrams_c4/lighting_service_diagram.png)
 
+Сервис управления воротами
+
 ![Диаграмма компонентов сервиса управления воротами](diagrams/component_diagrams_c4/gates_component_diagram.png)
 
+Сервис видеонаблюдения
+
 ![Диаграмма компонентов сервиса видеонаблюдения](diagrams/component_diagrams_c4/video_component_diagram.png)
+
+Сервис управления автоматизацией
 
 ![Диаграмма компонентов сервиса управления автоматизацией](diagrams/component_diagrams_c4/automation_component_diagram.png)
 
@@ -120,56 +138,4 @@
 
 # Задание 5. Работа с docker и docker-compose
 
-Перейдите в apps.
-
-Там находится приложение-монолит для работы с датчиками температуры. В README.md описано как запустить решение.
-
-Вам нужно:
-
-1) сделать простое приложение temperature-api на любом удобном для вас языке программирования, которое при запросе /temperature?location= будет отдавать рандомное значение температуры.
-
-Locations - название комнаты, sensorId - идентификатор названия комнаты
-
-```
-	// If no location is provided, use a default based on sensor ID
-	if location == "" {
-		switch sensorID {
-		case "1":
-			location = "Living Room"
-		case "2":
-			location = "Bedroom"
-		case "3":
-			location = "Kitchen"
-		default:
-			location = "Unknown"
-		}
-	}
-
-	// If no sensor ID is provided, generate one based on location
-	if sensorID == "" {
-		switch location {
-		case "Living Room":
-			sensorID = "1"
-		case "Bedroom":
-			sensorID = "2"
-		case "Kitchen":
-			sensorID = "3"
-		default:
-			sensorID = "0"
-		}
-	}
-```
-
-2) Приложение следует упаковать в Docker и добавить в docker-compose. Порт по умолчанию должен быть 8081
-
-3) Кроме того для smart_home приложения требуется база данных - добавьте в docker-compose файл настройки для запуска postgres с указанием скрипта инициализации ./smart_home/init.sql
-
-Для проверки можно использовать Postman коллекцию smarthome-api.postman_collection.json и вызвать:
-
-- Create Sensor
-- Get All Sensors
-
-Должно при каждом вызове отображаться разное значение температуры
-
-Ревьюер будет проверять точно так же.
-
+Приложение temperature-api написано на Python с использованием фреймворка FastAPI
