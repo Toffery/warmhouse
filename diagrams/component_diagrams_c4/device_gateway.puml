@@ -1,0 +1,37 @@
+@startuml device_gateway_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(device_service, "Сервис управления устройствами", "Go", "Учет устройств, конфигурации, capabilities и статуса подключения")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+System_Ext(partner_devices, "Партнерские устройства", "Устройства умного дома от партнеров")
+
+Container_Boundary(device_gateway_boundary, "Device Gateway") {
+  Component(device_command_consumer, "Device Command Consumer", "Message Consumer", "Получает команды для партнерских устройств из брокера")
+  Component(device_gateway_service, "Device Gateway Service", "Application Service", "Координирует выполнение команд и обработку событий партнерских устройств")
+  Component(device_config_client, "Device Config Client", "HTTP Client", "Получает конфигурацию устройств и сведения об адаптерах")
+  Component(adapter_registry, "Adapter Registry", "Service", "Выбирает адаптер для устройства по типу, производителю и протоколу")
+  Component(protocol_adapters, "Protocol Adapters", "Adapters", "Отправляют команды и получают события через протоколы партнерских устройств")
+  Component(device_event_normalizer, "Device Event Normalizer", "Service", "Преобразует события партнерских устройств во внутренний формат платформы")
+  Component(device_event_publisher, "Device Event Publisher", "Message Publisher", "Публикует нормализованные события устройств в брокер")
+}
+
+Rel(message_broker, device_command_consumer, "Доставляет команды для партнерских устройств")
+Rel(device_command_consumer, device_gateway_service, "Передает команду на выполнение")
+
+Rel(device_gateway_service, device_config_client, "Запрашивает конфигурацию устройства")
+Rel(device_config_client, device_service, "Получает конфигурацию, capabilities и сведения об адаптерах", "HTTPS/REST")
+
+Rel(device_gateway_service, adapter_registry, "Запрашивает подходящий адаптер")
+Rel(adapter_registry, protocol_adapters, "Выбирает адаптер протокола")
+Rel(device_gateway_service, protocol_adapters, "Передает команду партнерскому устройству")
+Rel(protocol_adapters, partner_devices, "Отправляет команды", "HTTP/MQTT/Zigbee/etc")
+
+Rel(partner_devices, protocol_adapters, "Передают события и телеметрию", "HTTP/MQTT/Zigbee/etc")
+Rel(protocol_adapters, device_gateway_service, "Передает событие устройства")
+Rel(device_gateway_service, device_event_normalizer, "Передает событие на нормализацию")
+Rel(device_event_normalizer, device_event_publisher, "Передает нормализованное событие")
+Rel(device_event_publisher, message_broker, "Публикует события устройств")
+
+@enduml

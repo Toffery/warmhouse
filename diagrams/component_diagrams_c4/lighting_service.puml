@@ -1,0 +1,30 @@
+@startuml lighting_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+ContainerDb_Ext(lighting_db, "Lighting Database", "PostgreSQL", "Данные освещения")
+
+Container_Boundary(lighting_service_boundary, "Сервис освещения") {
+  Component(lighting_controller, "Lighting Controller", "HTTP Controller", "Принимает REST-запросы управления освещением")
+  Component(lighting_service, "Lighting Service", "Application Service", "Выполняет бизнес-логику включения/выключения конкретного устройства освещения, всех устройств в локации/помещении или по всему дому")
+  Component(lighting_repository, "Lighting Repository", "Repository", "Читает и сохраняет состояние освещения")
+  Component(lighting_command_consumer, "Lighting Command Consumer", "Message Consumer", "Получает команды управления освещением из брокера")
+  Component(lighting_event_publisher, "Lighting Event Publisher", "Message Publisher", "Публикует события изменения состояния освещения")
+}
+
+Rel(api_gateway, lighting_controller, "Передает команды управления освещением", "HTTPS/REST")
+Rel(lighting_controller, lighting_service, "Вызывает сценарии управления освещением")
+
+Rel(lighting_service, lighting_repository, "Читает/обновляет состояние освещения")
+Rel(lighting_repository, lighting_db, "Читает/записывает данные", "SQL")
+
+Rel(lighting_service, lighting_event_publisher, "Передает событие изменения состояния")
+Rel(lighting_event_publisher, message_broker, "Публикует события освещения")
+
+Rel(message_broker, lighting_command_consumer, "Доставляет команды управления освещением")
+Rel(lighting_command_consumer, lighting_service, "Передает команду на выполнение")
+
+@enduml

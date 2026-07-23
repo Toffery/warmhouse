@@ -1,0 +1,17 @@
+@startuml context_diagram_c4
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Владелец дома")
+System(smart_home, "Smart Home", "Монолитное Go-приложение")
+System_Ext(heating, "Система отопления", "Включает и выключает отопление")
+System_Ext(temperature_sensors, "Датчики температуры", "Передают показания температуры")
+SystemDb(db, "PostgreSQL", "Хранит данные о домах, устройствах и показаниях")
+
+Rel(user, smart_home, "Просматривает температуру и управляет отоплением", "HTTP")
+Rel(smart_home, temperature_sensors, "Получает данные с датчиков температуры")
+Rel(smart_home, heating, "Отправляет команды включения/выключения")
+Rel(smart_home, db, "Читает и сохраняет данные", "SQL")
+
+@enduml

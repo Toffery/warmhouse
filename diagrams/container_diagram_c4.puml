@@ -1,0 +1,76 @@
+@startuml container_diagram_c4
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Пользователь", "Владелец дома")
+System_Ext(partner_devices, "Партнерские устройства", "Устройства умного дома от партнеров")
+
+System_Boundary("warmhouse", "Теплый дом") {
+  
+  Container(webui, "Web UI", "React", "Фронтенд, через который пользователь взаимодействует с системой")
+  Rel(user, webui, "Использует web-интерфейс")
+  
+  Container(api_gateway, "API Gateway", "Go", "Единая точка входа, маршрутизация, rate limiter")
+  Rel(webui, api_gateway, "Отправляет API-запросы", "HTTPS/REST")
+  
+  Container(users_service, "Сервис пользователей и домов", "Go", "Пользователи, дома, помещения, права доступа")
+  ContainerDb(usersDB, "Users Database", "PostgreSQL", "Данные пользователей, домов и прав доступа")
+  Rel(users_service, usersDB, "Чтение/запись данных пользователей, домов и прав доступа", "SQL")
+  
+  Container(telemetry, "Сервис телеметрии", "Go", "Сервис, сохраняющий историю измерений, действий и т.д.")
+  ContainerDb(telemetryDB, "Telemetry Database", "InfluxDB", "Данные телеметрии")
+  Rel(telemetry, telemetryDB, "Чтение/запись данных телеметрии", "InfluxDB API")
+  
+  Container(lighting_service, "Сервис освещения", "Go", "Сервис управления освещением")
+  ContainerDb(lightingDB, "Lighting Database", "PostgreSQL", "Данные освещения")
+  Rel(lighting_service, lightingDB, "Чтение/запись данных освещения", "SQL")
+  
+  Container(gates_service, "Сервис управления воротами", "Go", "Сервис управления воротами")
+  ContainerDb(gatesDB, "Gates Database", "PostgreSQL", "Данные ворот")
+  Rel(gates_service, gatesDB, "Чтение/запись данных ворот", "SQL")
+  
+  Container(heating_service, "Сервис отопления", "Go", "Сервис управления отоплением")
+  ContainerDb(heatingDB, "Heating Database", "PostgreSQL", "Данные отопления")
+  Rel(heating_service, heatingDB, "Чтение/запись данных отопления", "SQL")
+  
+  Container(video_service, "Сервис видеонаблюдения", "Go", "Сервис управления видеонаблюдением")
+  ContainerDb(videoDB, "Video Database", "PostgreSQL", "Метаданные камер, записей и событий наблюдения")
+  ContainerDb(media_storage, "Media Storage", "S3", "Хранит видеозаписи")
+  Rel(video_service, videoDB, "Чтение/запись данных наблюдения", "SQL")
+  Rel(video_service, media_storage, "Сохраняет и читает видеозаписи", "S3 API")
+  
+  Container(automation_service, "Сервис управления автоматизацией", "Go", "Сервис управления автоматизацией и пользовательских сценариев")
+  ContainerDb(automationDB, "Automation Database", "PostgreSQL", "Данные автоматизации и пользовательских сценариев")
+  Rel(automation_service, automationDB, "Чтение/запись данных автоматизации и пользовательских сценариев", "SQL")
+
+  Container(device_service, "Сервис управления устройствами", "Go", "Учет устройств умного дома, их типов, привязки к дому и статуса подключения")
+  ContainerDb(deviceDB, "Devices Database", "PostgreSQL", "Данные устройств")
+  Rel(device_service, deviceDB, "Чтение/запись данных устройств", "SQL")
+  
+  Container(device_gateway, "Device Gateway", "Go", "Адаптирует команды и события между платформой и устройствами партнеров")
+  Rel(device_gateway, partner_devices, "Отправляет команды на партнерские устройства")
+  Rel(partner_devices, device_gateway, "Передают события и телеметрию")
+
+  ContainerQueue(message_broker, "Message Broker", "Kafka/RabbitMQ", "Обеспечивает асинхронный обмен событиями устройств, телеметрией и командами автоматизации")
+}
+
+Rel(api_gateway, users_service, "Аутентификация и получение данных пользователей", "HTTPS/REST")
+Rel(api_gateway, telemetry, "Запрос истории и текущих измерений", "HTTPS/REST")
+Rel(api_gateway, lighting_service, "Команды управления освещением", "HTTPS/REST")
+Rel(api_gateway, gates_service, "Команды управления воротами", "HTTPS/REST")
+Rel(api_gateway, heating_service, "Команды управления отоплением", "HTTPS/REST")
+Rel(api_gateway, video_service, "Команды управления видеонаблюдением, запрос потокового видео с камер", "HTTPS/REST")
+Rel(api_gateway, device_service, "Добавление новых устройств умного дома, просмотр подключенных устройств", "HTTPS/REST")
+Rel(api_gateway, automation_service, "Команды управления автоматизацией и сценариями", "HTTPS/REST")
+
+Rel(device_gateway, message_broker, "Публикует события партнерских устройств и подписывается на команды партнерских устройств")
+Rel(device_gateway, device_service, "Получает конфигурацию устройств и обновляет статус подключения", "HTTPS/REST")
+Rel(automation_service, message_broker, "Подписывается на события и публикует команды автоматизации")
+Rel(telemetry, message_broker, "Подписывается на события измерений и изменения состояний устройств")
+Rel(video_service, message_broker, "Публикует события наблюдения и подписывается на команды управления наблюдением")
+Rel(gates_service, message_broker, "Публикует события состояния ворот и подписывается на команды управления воротами")
+Rel(lighting_service, message_broker, "Публикует события состояния света и подписывается на команды управления светом")
+Rel(heating_service, message_broker, "Публикует события состояния отопления и подписывается на команды управления отоплением")
+
+@enduml

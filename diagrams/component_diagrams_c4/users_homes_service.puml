@@ -1,0 +1,43 @@
+@startuml users_homes_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerDb_Ext(users_db, "Users Database", "PostgreSQL", "Данные пользователей, домов и прав доступа")
+
+Container_Boundary(users_homes_service_boundary, "Сервис пользователей и домов") {
+  Component(user_controller, "User Controller", "HTTP Controller", "Принимает REST-запросы регистрации, аутентификации и управления профилем пользователя")
+  Component(home_controller, "Home Controller", "HTTP Controller", "Принимает REST-запросы управления домами и помещениями")
+  Component(access_controller, "Access Controller", "HTTP Controller", "Принимает REST-запросы управления правами доступа к домам")
+
+  Component(user_service, "User Service", "Application Service", "Управляет пользователями, регистрацией, аутентификацией и пользовательским профилем")
+  Component(home_service, "Home Service", "Application Service", "Управляет домами, помещениями и структурой дома")
+  Component(access_service, "Access Service", "Application Service", "Проверяет и управляет правами доступа пользователей к домам")
+
+  Component(user_repository, "User Repository", "Repository", "Читает и сохраняет данные пользователей")
+  Component(home_repository, "Home Repository", "Repository", "Читает и сохраняет данные домов и помещений")
+  Component(access_repository, "Access Repository", "Repository", "Читает и сохраняет роли и права доступа")
+}
+
+Rel(api_gateway, user_controller, "Передает запросы пользователей", "HTTPS/REST")
+Rel(api_gateway, home_controller, "Передает запросы управления домами и помещениями", "HTTPS/REST")
+Rel(api_gateway, access_controller, "Передает запросы управления доступом", "HTTPS/REST")
+
+Rel(user_controller, user_service, "Вызывает сценарии управления пользователями")
+Rel(home_controller, home_service, "Вызывает сценарии управления домами и помещениями")
+Rel(access_controller, access_service, "Вызывает сценарии управления доступом")
+
+Rel(user_service, user_repository, "Читает/обновляет данные пользователей")
+Rel(home_service, home_repository, "Читает/обновляет данные домов и помещений")
+Rel(access_service, access_repository, "Читает/обновляет права доступа")
+
+Rel(home_service, access_service, "Проверяет доступ пользователя к дому")
+Rel(access_service, user_repository, "Проверяет пользователя")
+Rel(access_service, home_repository, "Проверяет дом и помещения")
+
+Rel(user_repository, users_db, "Читает/записывает данные", "SQL")
+Rel(home_repository, users_db, "Читает/записывает данные", "SQL")
+Rel(access_repository, users_db, "Читает/записывает данные", "SQL")
+
+@enduml

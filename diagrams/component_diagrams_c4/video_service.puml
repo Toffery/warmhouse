@@ -1,0 +1,39 @@
+@startuml video_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+ContainerDb_Ext(video_db, "Video Database", "PostgreSQL", "Метаданные камер, записей и событий наблюдения")
+ContainerDb_Ext(media_storage, "Media Storage", "S3", "Хранит видеозаписи")
+
+Container_Boundary(video_service_boundary, "Сервис видеонаблюдения") {
+  Component(video_controller, "Video Controller", "HTTP Controller", "Принимает REST-запросы управления видеонаблюдением и запросы потокового видео")
+  Component(video_service, "Video Service", "Application Service", "Выполняет бизнес-логику управления камерами, трансляциями, записями и событиями наблюдения")
+  Component(video_repository, "Video Repository", "Repository", "Читает и сохраняет метаданные камер, записей и событий наблюдения")
+  Component(stream_manager, "Stream Manager", "Service", "Управляет онлайн-трансляциями с камер и выдачей ссылок на поток")
+  Component(recording_manager, "Recording Manager", "Service", "Управляет стартом/остановкой записи и сохранением видеозаписей")
+  Component(media_storage_client, "Media Storage Client", "S3 Client", "Сохраняет и читает видеозаписи в S3-хранилище")
+  Component(video_command_consumer, "Video Command Consumer", "Message Consumer", "Получает команды управления видеонаблюдением из брокера")
+  Component(video_event_publisher, "Video Event Publisher", "Message Publisher", "Публикует события наблюдения и изменения состояния камер")
+}
+
+Rel(api_gateway, video_controller, "Передает команды управления видеонаблюдением и запросы потокового видео", "HTTPS/REST")
+Rel(video_controller, video_service, "Вызывает сценарии управления видеонаблюдением")
+
+Rel(message_broker, video_command_consumer, "Доставляет команды управления видеонаблюдением")
+Rel(video_command_consumer, video_service, "Передает команду на выполнение")
+
+Rel(video_service, video_repository, "Читает/обновляет метаданные наблюдения")
+Rel(video_repository, video_db, "Читает/записывает данные", "SQL")
+
+Rel(video_service, stream_manager, "Управляет онлайн-трансляциями")
+Rel(video_service, recording_manager, "Управляет видеозаписями")
+Rel(recording_manager, media_storage_client, "Передает видеозаписи на сохранение и чтение")
+Rel(media_storage_client, media_storage, "Сохраняет/читает видеозаписи", "S3 API")
+
+Rel(video_service, video_event_publisher, "Передает событие наблюдения или изменения состояния")
+Rel(video_event_publisher, message_broker, "Публикует события видеонаблюдения")
+
+@enduml

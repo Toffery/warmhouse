@@ -1,0 +1,293 @@
+@startuml full_er
+
+title Общая ER-диаграмма целевой системы
+
+package "Users & Homes Service" {
+  entity "User" as user {
+    * id : UUID
+    --
+    email : string
+    password_hash : string
+    name : string
+    created_at : datetime
+  }
+
+  entity "Home" as home {
+    * id : UUID
+    --
+    name : string
+    address : string
+    created_at : datetime
+  }
+
+  entity "UserHomeAccess" as user_home_access {
+    * id : UUID
+    --
+    user_id : UUID
+    home_id : UUID
+    role : string
+    created_at : datetime
+  }
+
+  entity "Location" as location {
+    * id : UUID
+    --
+    home_id : UUID
+    name : string
+    type : string
+  }
+}
+
+package "Device Management Service" {
+  entity "Module" as module {
+    * id : UUID
+    --
+    code : string
+    name : string
+    description : string
+    enabled : bool
+  }
+
+  entity "HomeModule" as home_module {
+    * id : UUID
+    --
+    home_id : UUID
+    module_id : UUID
+    enabled : bool
+    activated_at : datetime
+  }
+
+  entity "DeviceType" as device_type {
+    * id : UUID
+    --
+    code : string
+    name : string
+    vendor : string
+    protocol : string
+  }
+
+  entity "ModuleDeviceType" as module_device_type {
+    * id : UUID
+    --
+    module_id : UUID
+    device_type_id : UUID
+  }
+
+  entity "Device" as device {
+    * id : UUID
+    --
+    device_type_id : UUID
+    home_id : UUID
+    location_id : UUID
+    external_id : string
+    serial_number : string
+    status : string
+    connected_at : datetime
+  }
+}
+
+package "Telemetry Service" {
+  entity "TelemetryMeasurement" as telemetry_data {
+    * measurement : string
+    --
+    [Tags]
+    device_id : string
+    home_id : string
+    location_id : string
+    metric_type : string
+    
+    [Fields]
+    value : float
+    status : string
+    
+    [Time]
+    timestamp : datetime
+  }
+}
+
+package "Lighting Service" {
+  entity "LightingDeviceState" as lighting_state {
+    * id : UUID
+    --
+    device_id : UUID
+    home_id : UUID
+    location_id : UUID
+    is_on : bool
+    brightness : int
+    color : string
+    updated_at : datetime
+  }
+
+  entity "LightingConfig" as lighting_config {
+    * id : UUID
+    --
+    home_id : UUID
+    location_id : UUID
+    default_brightness : int
+    default_color : string
+    auto_off_enabled : bool
+  }
+}
+
+package "Heating Service" {
+  entity "HeatingDeviceState" as heating_state {
+    * id : UUID
+    --
+    device_id : UUID
+    home_id : UUID
+    location_id : UUID
+    is_on : bool
+    mode : string
+    current_power : int
+    updated_at : datetime
+  }
+
+  entity "HeatingConfig" as heating_config {
+    * id : UUID
+    --
+    home_id : UUID
+    location_id : UUID
+    target_temperature : float
+    unit : string
+    mode : string
+    schedule : jsonb
+    updated_at : datetime
+  }
+}
+
+package "Gates Service" {
+  entity "GateState" as gate_state {
+    * id : UUID
+    --
+    device_id : UUID
+    home_id : UUID
+    location_id : UUID
+    state : string
+    locked : bool
+    last_command : string
+    updated_at : datetime
+  }
+
+}
+
+package "Automation Service" {
+  entity "AutomationScenario" as scenario {
+    * id : UUID
+    --
+    home_id : UUID
+    name : string
+    enabled : bool
+    priority : string
+    created_by : UUID
+    created_at : datetime
+  }
+
+  entity "ScenarioTrigger" as trigger {
+    * id : UUID
+    --
+    scenario_id : UUID
+    trigger_type : string
+    source_device_id : UUID
+    event_type : string
+  }
+
+  entity "ScenarioCondition" as condition {
+    * id : UUID
+    --
+    scenario_id : UUID
+    field : string
+    operator : string
+    value : string
+  }
+
+  entity "ScenarioAction" as action {
+    * id : UUID
+    --
+    scenario_id : UUID
+    target_service : string
+    target_device_id : UUID
+    command : string
+    payload : jsonb
+  }
+
+  entity "ConflictPolicy" as conflict_policy {
+    * id : UUID
+    --
+    home_id : UUID
+    policy_type : string
+    priority_rule : string
+    enabled : bool
+  }
+}
+
+package "Video Service" {
+  entity "Camera" as camera {
+    * id : UUID
+    --
+    device_id : UUID
+    home_id : UUID
+    location_id : UUID
+    name : string
+    status : string
+    stream_url : string
+    created_at : datetime
+  }
+
+  entity "VideoRecording" as video_recording {
+    * id : UUID
+    --
+    camera_id : UUID
+    storage_url : string
+    started_at : datetime
+    ended_at : datetime
+    status : string
+  }
+
+  entity "VideoEvent" as video_event {
+    * id : UUID
+    --
+    camera_id : UUID
+    recording_id : UUID
+    event_type : string
+    payload : jsonb
+    created_at : datetime
+  }
+}
+
+user ||--o{ user_home_access : "имеет доступ"
+home ||--o{ user_home_access : "доступен пользователям"
+home ||--o{ location : "содержит"
+
+module ||--o{ home_module : "подключен к домам"
+module ||--o{ module_device_type : "поддерживает"
+device_type ||--o{ module_device_type : "используется в модулях"
+device_type ||--o{ device : "описывает"
+
+scenario ||--|{ trigger : "запускается триггерами"
+scenario ||--o{ condition : "проверяет условия"
+scenario ||--|{ action : "выполняет действия"
+
+camera ||--o{ video_recording : "имеет записи"
+camera ||--o{ video_event : "фиксирует события"
+video_recording ||--o{ video_event : "содержит события"
+
+home ..> home_module : "логическая ссылка home_id"
+home ..> device : "логическая ссылка home_id"
+location ..> device : "логическая ссылка location_id"
+device ..> telemetry_data : "логическая ссылка device_id"
+device ..> lighting_state : "логическая ссылка device_id"
+home ..> lighting_config : "логическая ссылка home_id"
+location ..> lighting_config : "логическая ссылка location_id"
+device ..> heating_state : "логическая ссылка device_id"
+home ..> heating_config : "логическая ссылка home_id"
+location ..> heating_config : "логическая ссылка location_id"
+device ..> gate_state : "логическая ссылка device_id"
+home ..> scenario : "логическая ссылка home_id"
+user ..> scenario : "логическая ссылка created_by"
+device ..> trigger : "логическая ссылка source_device_id"
+device ..> action : "логическая ссылка target_device_id"
+device ..> camera : "логическая ссылка device_id"
+home ..> camera : "логическая ссылка home_id"
+location ..> camera : "логическая ссылка location_id"
+
+@enduml

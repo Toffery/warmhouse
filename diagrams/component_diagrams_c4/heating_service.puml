@@ -1,0 +1,37 @@
+@startuml heating_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+ContainerDb_Ext(heating_db, "Heating Database", "PostgreSQL", "Данные отопления")
+
+Container_Boundary(heating_service_boundary, "Сервис отопления") {
+  Component(heating_controller, "Heating Controller", "HTTP Controller", "Принимает REST-запросы управления отоплением")
+  Component(heating_service, "Heating Service", "Application Service", "Выполняет бизнес-логику включения/выключения отопления, управления режимами и целевой температурой")
+  Component(heating_repository, "Heating Repository", "Repository", "Читает и сохраняет состояние отопления, режимы и целевые температуры")
+  Component(target_temperature_manager, "Target Temperature Manager", "Service", "Управляет целевой температурой для дома, локации или отопительного устройства")
+  Component(heating_mode_manager, "Heating Mode Manager", "Service", "Управляет режимами отопления и проверяет допустимые переходы состояния")
+  Component(heating_command_consumer, "Heating Command Consumer", "Message Consumer", "Получает команды управления отоплением из брокера")
+  Component(heating_event_publisher, "Heating Event Publisher", "Message Publisher", "Публикует события изменения состояния отопления")
+}
+
+Rel(api_gateway, heating_controller, "Передает команды управления отоплением", "HTTPS/REST")
+Rel(heating_controller, heating_service, "Вызывает сценарии управления отоплением")
+
+Rel(message_broker, heating_command_consumer, "Доставляет команды управления отоплением")
+Rel(heating_command_consumer, heating_service, "Передает команду на выполнение")
+
+Rel(heating_service, target_temperature_manager, "Управляет целевой температурой")
+Rel(heating_service, heating_mode_manager, "Управляет режимами и состоянием отопления")
+
+Rel(heating_service, heating_repository, "Читает/обновляет состояние отопления")
+Rel(target_temperature_manager, heating_repository, "Сохраняет целевую температуру")
+Rel(heating_mode_manager, heating_repository, "Сохраняет режимы и состояние")
+Rel(heating_repository, heating_db, "Читает/записывает данные", "SQL")
+
+Rel(heating_service, heating_event_publisher, "Передает событие изменения состояния")
+Rel(heating_event_publisher, message_broker, "Публикует события отопления")
+
+@enduml

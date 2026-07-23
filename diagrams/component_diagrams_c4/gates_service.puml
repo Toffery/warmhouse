@@ -1,0 +1,30 @@
+@startuml gates_component_diagram
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+Container_Ext(api_gateway, "API Gateway", "Go", "Единая точка входа")
+ContainerQueue_Ext(message_broker, "Message Broker", "Kafka/RabbitMQ", "Асинхронный обмен событиями и командами")
+ContainerDb_Ext(gates_db, "Gates Database", "PostgreSQL", "Данные ворот")
+
+Container_Boundary(gates_service_boundary, "Сервис управления воротами") {
+  Component(gates_controller, "Gates Controller", "HTTP Controller", "Принимает REST-запросы управления воротами")
+  Component(gates_service, "Gates Service", "Application Service", "Выполняет бизнес-логику открытия/закрытия ворот")
+  Component(gates_repository, "Gates Repository", "Repository", "Читает и сохраняет состояние ворот")
+  Component(gates_command_consumer, "Gates Command Consumer", "Message Consumer", "Получает команды управления воротами из брокера")
+  Component(gates_event_publisher, "Gates Event Publisher", "Message Publisher", "Публикует события изменения состояния ворот")
+}
+
+Rel(api_gateway, gates_controller, "Передает команды управления воротами", "HTTPS/REST")
+Rel(gates_controller, gates_service, "Вызывает сценарии управления воротами")
+
+Rel(gates_service, gates_repository, "Читает/обновляет состояние ворот")
+Rel(gates_repository, gates_db, "Читает/записывает данные", "SQL")
+
+Rel(gates_service, gates_event_publisher, "Передает событие изменения состояния")
+Rel(gates_event_publisher, message_broker, "Публикует события ворот")
+
+Rel(message_broker, gates_command_consumer, "Доставляет команды управления воротами")
+Rel(gates_command_consumer, gates_service, "Передает команду на выполнение")
+
+@enduml

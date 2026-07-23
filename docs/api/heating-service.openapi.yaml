@@ -1,0 +1,527 @@
+openapi: 3.0.3
+
+info:
+  title: Warm House Heating Service API
+  version: 1.0.0
+  description: |
+    REST API сервиса отопления системы «Тёплый дом».
+    Позволяет получать состояние отопления, включать и выключать его во всём
+    доме или в отдельной локации, а также задавать целевую температуру.
+
+servers:
+  - url: https://warmhouse.ru/api/v1
+    description: API Gateway
+
+tags:
+  - name: Heating
+    description: Управление отоплением дома
+
+paths:
+  /houses/{houseId}/heating:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+
+    get:
+      tags:
+        - Heating
+      summary: Получить состояние отопления в доме
+      operationId: getHouseHeating
+      responses:
+        "200":
+          description: Состояние отопления успешно получено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseHeatingState"
+              example:
+                houseId: house-1
+                enabled: true
+                targetTemperature: 22
+                unit: celsius
+                mode: auto
+                locations:
+                  - locationId: location-1
+                    name: Гостиная
+                    enabled: true
+                    targetTemperature: 22
+                    unit: celsius
+                    mode: auto
+                    currentPower: 65
+                    updatedAt: "2026-07-21T18:30:00Z"
+                  - locationId: location-2
+                    name: Спальня
+                    enabled: true
+                    targetTemperature: 19
+                    unit: celsius
+                    mode: auto
+                    currentPower: 30
+                    updatedAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T18:30:00Z"
+        "404":
+          $ref: "#/components/responses/HouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/heating/enable:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+
+    post:
+      tags:
+        - Heating
+      summary: Включить отопление во всём доме
+      description: Включает отопление во всех локациях дома.
+      operationId: enableHouseHeating
+      responses:
+        "200":
+          description: Отопление во всём доме успешно включено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseHeatingState"
+              example:
+                houseId: house-1
+                enabled: true
+                targetTemperature: 22
+                unit: celsius
+                mode: auto
+                locations:
+                  - locationId: location-1
+                    name: Гостиная
+                    enabled: true
+                    targetTemperature: 22
+                    unit: celsius
+                    mode: auto
+                    currentPower: 65
+                    updatedAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T18:30:00Z"
+        "404":
+          $ref: "#/components/responses/HouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/heating/disable:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+
+    post:
+      tags:
+        - Heating
+      summary: Выключить отопление во всём доме
+      description: Выключает отопление во всех локациях дома.
+      operationId: disableHouseHeating
+      responses:
+        "200":
+          description: Отопление во всём доме успешно выключено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseHeatingState"
+              example:
+                houseId: house-1
+                enabled: false
+                targetTemperature: 22
+                unit: celsius
+                mode: "off"
+                locations:
+                  - locationId: location-1
+                    name: Гостиная
+                    enabled: false
+                    targetTemperature: 22
+                    unit: celsius
+                    mode: "off"
+                    currentPower: 0
+                    updatedAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T18:30:00Z"
+        "404":
+          $ref: "#/components/responses/HouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/heating/target-temperature:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+
+    patch:
+      tags:
+        - Heating
+      summary: Установить целевую температуру во всём доме
+      description: Устанавливает одинаковую целевую температуру во всех локациях дома.
+      operationId: setHouseTargetTemperature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetTemperatureUpdate"
+            example:
+              targetTemperature: 22
+      responses:
+        "200":
+          description: Целевая температура во всём доме успешно изменена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HouseHeatingState"
+              example:
+                houseId: house-1
+                enabled: true
+                targetTemperature: 22
+                unit: celsius
+                mode: auto
+                locations:
+                  - locationId: location-1
+                    name: Гостиная
+                    enabled: true
+                    targetTemperature: 22
+                    unit: celsius
+                    mode: auto
+                    currentPower: 65
+                    updatedAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T18:30:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/HouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/locations/{locationId}/heating/enable:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+      - $ref: "#/components/parameters/LocationId"
+
+    post:
+      tags:
+        - Heating
+      summary: Включить отопление в локации
+      description: Включает отопление в указанной локации.
+      operationId: enableLocationHeating
+      responses:
+        "200":
+          description: Отопление в локации успешно включено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationHeatingState"
+              example:
+                locationId: location-2
+                name: Спальня
+                enabled: true
+                targetTemperature: 19
+                unit: celsius
+                mode: auto
+                currentPower: 30
+                updatedAt: "2026-07-21T18:30:00Z"
+        "404":
+          $ref: "#/components/responses/HouseOrLocationNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/locations/{locationId}/heating/disable:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+      - $ref: "#/components/parameters/LocationId"
+
+    post:
+      tags:
+        - Heating
+      summary: Выключить отопление в локации
+      description: Выключает отопление в указанной локации.
+      operationId: disableLocationHeating
+      responses:
+        "200":
+          description: Отопление в локации успешно выключено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationHeatingState"
+              example:
+                locationId: location-2
+                name: Спальня
+                enabled: false
+                targetTemperature: 19
+                unit: celsius
+                mode: "off"
+                currentPower: 0
+                updatedAt: "2026-07-21T18:30:00Z"
+        "404":
+          $ref: "#/components/responses/HouseOrLocationNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/locations/{locationId}/heating/target-temperature:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+      - $ref: "#/components/parameters/LocationId"
+
+    patch:
+      tags:
+        - Heating
+      summary: Установить целевую температуру в локации
+      description: Устанавливает для выбранной локации целевую температуру.
+      operationId: setLocationTargetTemperature
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetTemperatureUpdate"
+            example:
+              targetTemperature: 19
+      responses:
+        "200":
+          description: Целевая температура в локации успешно изменена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationHeatingState"
+              example:
+                locationId: location-2
+                name: Спальня
+                enabled: true
+                targetTemperature: 19
+                unit: celsius
+                mode: auto
+                currentPower: 30
+                updatedAt: "2026-07-21T18:30:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/HouseOrLocationNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  parameters:
+    HouseId:
+      name: houseId
+      in: path
+      required: true
+      description: Идентификатор дома
+      schema:
+        type: string
+      example: house-1
+
+    LocationId:
+      name: locationId
+      in: path
+      required: true
+      description: Идентификатор локации в доме
+      schema:
+        type: string
+      example: location-2
+
+  schemas:
+    HouseHeatingState:
+      type: object
+      required:
+        - houseId
+        - enabled
+        - targetTemperature
+        - unit
+        - mode
+        - locations
+        - updatedAt
+      properties:
+        houseId:
+          type: string
+          example: house-1
+        enabled:
+          type: boolean
+          description: Включено ли отопление во всём доме
+          example: true
+        targetTemperature:
+          type: number
+          format: float
+          description: Общая целевая температура дома
+          minimum: 5
+          maximum: 35
+          example: 22
+        unit:
+          type: string
+          description: Единица измерения температуры
+          enum:
+            - celsius
+          example: celsius
+        mode:
+          type: string
+          description: Режим работы отопления
+          enum:
+            - "off"
+            - manual
+            - auto
+          example: auto
+        locations:
+          type: array
+          description: Состояние отопления в локациях дома
+          items:
+            $ref: "#/components/schemas/LocationHeatingState"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Дата последнего изменения состояния
+          example: "2026-07-21T18:30:00Z"
+
+    LocationHeatingState:
+      type: object
+      required:
+        - locationId
+        - name
+        - enabled
+        - targetTemperature
+        - unit
+        - mode
+        - currentPower
+        - updatedAt
+      properties:
+        locationId:
+          type: string
+          example: location-2
+        name:
+          type: string
+          description: Название локации
+          example: Спальня
+        enabled:
+          type: boolean
+          description: Включено ли отопление в локации
+          example: true
+        targetTemperature:
+          type: number
+          format: float
+          description: Целевая температура в локации
+          minimum: 5
+          maximum: 35
+          example: 19
+        unit:
+          type: string
+          enum:
+            - celsius
+          example: celsius
+        mode:
+          type: string
+          description: Режим работы отопления в локации
+          enum:
+            - "off"
+            - manual
+            - auto
+          example: auto
+        currentPower:
+          type: integer
+          description: Текущая мощность отопления в процентах
+          minimum: 0
+          maximum: 100
+          example: 30
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-07-21T18:30:00Z"
+
+    TargetTemperatureUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - targetTemperature
+      properties:
+        targetTemperature:
+          type: number
+          format: float
+          description: Новая целевая температура в градусах Цельсия
+          minimum: 5
+          maximum: 35
+          example: 22
+
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Код ошибки
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          description: Описание ошибки
+          example: Целевая температура должна быть от 5 до 35 градусов
+        details:
+          type: array
+          description: Детальное описание ошибок
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+
+    ErrorDetail:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: targetTemperature
+        message:
+          type: string
+          example: Значение должно быть от 5 до 35
+
+  responses:
+    BadRequest:
+      description: Запрос содержит некорректные данные или не содержит обязательных полей
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: VALIDATION_ERROR
+            message: Запрос содержит некорректные данные
+            details:
+              - field: targetTemperature
+                message: Значение должно быть от 5 до 35
+
+    HouseNotFound:
+      description: Дом не найден
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: HOUSE_NOT_FOUND
+            message: Дом не найден
+
+    LocationNotFound:
+      description: Локация не найдена
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: HOUSE_NOT_FOUND
+            message: Дом не найден
+
+    HouseOrLocationNotFound:
+      description: Дом или локация не найдены
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            houseNotFound:
+              summary: Дом не найден
+              value:
+                code: HOUSE_NOT_FOUND
+                message: Дом не найден
+            locationNotFound:
+              summary: Локация не найдена
+              value:
+                code: LOCATION_NOT_FOUND
+                message: Локация не найдена
+
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: INTERNAL_ERROR
+            message: Не удалось обработать запрос

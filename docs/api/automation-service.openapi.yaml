@@ -1,0 +1,606 @@
+openapi: 3.0.3
+
+info:
+  title: Warm House Automation Service API
+  version: 1.0.0
+  description: |
+    REST API сервиса автоматизации системы «Тёплый дом».
+    Позволяет получать, создавать, изменять, удалять, включать и выключать
+    автоматизации, принадлежащие конкретному дому.
+
+servers:
+  - url: https://warmhouse.ru/api/v1
+    description: API Gateway
+
+tags:
+  - name: Automations
+    description: Управление автоматизациями дома
+
+paths:
+  /houses/{houseId}/automations:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+
+    get:
+      tags:
+        - Automations
+      summary: Получить список автоматизаций дома
+      operationId: listAutomations
+      responses:
+        "200":
+          description: Список автоматизаций успешно получен. Если автоматизаций нет, возвращается пустой массив.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationList"
+              examples:
+                withAutomations:
+                  summary: В доме есть автоматизации
+                  value:
+                    automations:
+                      - id: automation-123
+                        houseId: house-42
+                        name: Включить отопление при похолодании
+                        enabled: true
+                        condition:
+                          deviceId: temperature-sensor-42
+                          property: temperature
+                          operator: lessThan
+                          value: 18
+                        commands:
+                          - deviceId: heater-17
+                            command: setTemperature
+                            parameters:
+                              temperature: 22
+                          - deviceId: heater-17
+                            command: turnOn
+                            parameters: {}
+                        createdAt: "2026-07-21T18:30:00Z"
+                        updatedAt: "2026-07-21T18:30:00Z"
+                    total: 1
+                emptyList:
+                  summary: В доме ещё нет автоматизаций
+                  value:
+                    automations: []
+                    total: 0
+        "404":
+          $ref: "#/components/responses/HouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags:
+        - Automations
+      summary: Создать автоматизацию
+      operationId: createAutomation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationCreate"
+            examples:
+              heatingAutomation:
+                summary: Автоматическое включение отопления
+                value:
+                  name: Включить отопление при похолодании
+                  enabled: true
+                  condition:
+                    deviceId: temperature-sensor-42
+                    property: temperature
+                    operator: lessThan
+                    value: 18
+                  commands:
+                    - deviceId: heater-17
+                      command: setTemperature
+                      parameters:
+                        temperature: 22
+                    - deviceId: heater-17
+                      command: turnOn
+                      parameters: {}
+      responses:
+        "201":
+          description: Автоматизация успешно создана
+          headers:
+            Location:
+              description: Адрес созданной автоматизации
+              schema:
+                type: string
+              example: /houses/house-42/automations/automation-123
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Automation"
+              example:
+                id: automation-123
+                houseId: house-42
+                name: Включить отопление при похолодании
+                enabled: true
+                condition:
+                  deviceId: temperature-sensor-42
+                  property: temperature
+                  operator: lessThan
+                  value: 18
+                commands:
+                  - deviceId: heater-17
+                    command: setTemperature
+                    parameters:
+                      temperature: 22
+                  - deviceId: heater-17
+                    command: turnOn
+                    parameters: {}
+                createdAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T18:30:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/HouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/automations/{automationId}:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+      - $ref: "#/components/parameters/AutomationId"
+
+    get:
+      tags:
+        - Automations
+      summary: Получить автоматизацию
+      operationId: getAutomation
+      responses:
+        "200":
+          description: Автоматизация успешно получена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Automation"
+              example:
+                id: automation-123
+                houseId: house-42
+                name: Включить отопление при похолодании
+                enabled: true
+                condition:
+                  deviceId: temperature-sensor-42
+                  property: temperature
+                  operator: lessThan
+                  value: 18
+                commands:
+                  - deviceId: heater-17
+                    command: setTemperature
+                    parameters:
+                      temperature: 22
+                  - deviceId: heater-17
+                    command: turnOn
+                    parameters: {}
+                createdAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T18:30:00Z"
+        "404":
+          $ref: "#/components/responses/AutomationOrHouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags:
+        - Automations
+      summary: Изменить автоматизацию
+      description: Изменяет поля автоматизации.
+      operationId: updateAutomation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AutomationUpdate"
+            example:
+              name: Усиленное отопление при похолодании
+              condition:
+                deviceId: temperature-sensor-42
+                property: temperature
+                operator: lessThan
+                value: 16
+      responses:
+        "200":
+          description: Автоматизация успешно изменена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Automation"
+              example:
+                id: automation-123
+                houseId: house-42
+                name: Усиленное отопление при похолодании
+                enabled: true
+                condition:
+                  deviceId: temperature-sensor-42
+                  property: temperature
+                  operator: lessThan
+                  value: 16
+                commands:
+                  - deviceId: heater-17
+                    command: setTemperature
+                    parameters:
+                      temperature: 22
+                  - deviceId: heater-17
+                    command: turnOn
+                    parameters: {}
+                createdAt: "2026-07-21T18:30:00Z"
+                updatedAt: "2026-07-21T19:00:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/AutomationOrHouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags:
+        - Automations
+      summary: Удалить автоматизацию
+      operationId: deleteAutomation
+      responses:
+        "204":
+          description: Автоматизация успешно удалена
+        "404":
+          $ref: "#/components/responses/AutomationOrHouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/automations/{automationId}/enable:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+      - $ref: "#/components/parameters/AutomationId"
+
+    post:
+      tags:
+        - Automations
+      summary: Включить автоматизацию
+      operationId: enableAutomation
+      responses:
+        "200":
+          description: Автоматизация успешно включена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationStatus"
+              example:
+                id: automation-123
+                enabled: true
+                updatedAt: "2026-07-21T19:10:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/AutomationOrHouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /houses/{houseId}/automations/{automationId}/disable:
+    parameters:
+      - $ref: "#/components/parameters/HouseId"
+      - $ref: "#/components/parameters/AutomationId"
+
+    post:
+      tags:
+        - Automations
+      summary: Выключить автоматизацию
+      operationId: disableAutomation
+      responses:
+        "200":
+          description: Автоматизация успешно выключена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutomationStatus"
+              example:
+                id: automation-123
+                enabled: false
+                updatedAt: "2026-07-21T19:10:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/AutomationOrHouseNotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  parameters:
+    HouseId:
+      name: houseId
+      in: path
+      required: true
+      description: Идентификатор дома
+      schema:
+        type: string
+      example: house-42
+
+    AutomationId:
+      name: automationId
+      in: path
+      required: true
+      description: Идентификатор автоматизации
+      schema:
+        type: string
+      example: automation-123
+
+  schemas:
+    Automation:
+      type: object
+      required:
+        - id
+        - houseId
+        - name
+        - enabled
+        - condition
+        - commands
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: Идентификатор автоматизации, созданный сервером
+          example: automation-123
+        houseId:
+          type: string
+          description: Идентификатор дома, которому принадлежит автоматизация
+          example: house-42
+        name:
+          type: string
+          description: Название автоматизации
+          minLength: 1
+          maxLength: 200
+          example: Включить отопление при похолодании
+        enabled:
+          type: boolean
+          description: Включена ли автоматизация
+          example: true
+        condition:
+          $ref: "#/components/schemas/Condition"
+        commands:
+          type: array
+          description: Команды в порядке их выполнения
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Command"
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата создания
+          example: "2026-07-21T18:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Дата последнего изменения
+          example: "2026-07-21T18:30:00Z"
+
+    AutomationCreate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - condition
+        - commands
+      properties:
+        name:
+          type: string
+          description: Название автоматизации
+          minLength: 1
+          maxLength: 200
+        enabled:
+          type: boolean
+          description: Начальное состояние автоматизации
+          default: true
+        condition:
+          $ref: "#/components/schemas/Condition"
+        commands:
+          type: array
+          description: Команды в порядке их выполнения
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Command"
+
+    AutomationUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Необходимо передать хотя бы одно поле.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        condition:
+          $ref: "#/components/schemas/Condition"
+        commands:
+          type: array
+          description: Новый список команд
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Command"
+
+    AutomationStatus:
+      type: object
+      required:
+        - id
+        - enabled
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: automation-123
+        enabled:
+          type: boolean
+          example: false
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-07-21T19:10:00Z"
+
+    AutomationList:
+      type: object
+      required:
+        - automations
+        - total
+      properties:
+        automations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Automation"
+        total:
+          type: integer
+          minimum: 0
+          description: Общее количество автоматизаций
+          example: 1
+
+    Condition:
+      type: object
+      additionalProperties: false
+      required:
+        - deviceId
+        - property
+        - operator
+        - value
+      properties:
+        deviceId:
+          type: string
+          description: Устройство, данные которого проверяются
+          example: temperature-sensor-42
+        property:
+          type: string
+          description: Проверяемое свойство устройства
+          example: temperature
+        operator:
+          type: string
+          description: Оператор сравнения
+          enum:
+            - equals
+            - notEquals
+            - greaterThan
+            - greaterThanOrEqual
+            - lessThan
+            - lessThanOrEqual
+          example: lessThan
+        value:
+          description: Значение, с которым сравнивается свойство
+          oneOf:
+            - type: string
+            - type: number
+            - type: boolean
+          example: 18
+
+    Command:
+      type: object
+      additionalProperties: false
+      required:
+        - deviceId
+        - command
+      properties:
+        deviceId:
+          type: string
+          description: Устройство, которое должно выполнить команду
+          example: heater-17
+        command:
+          type: string
+          description: Название команды устройства
+          example: setTemperature
+        parameters:
+          type: object
+          description: Параметры команды. Допустимые поля зависят от команды и типа устройства.
+          additionalProperties: true
+          default: {}
+          example:
+            temperature: 22
+
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Код ошибки
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          description: Описание ошибки
+          example: Поле name обязательно
+        details:
+          type: array
+          description: Детальное описание ошибок
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+
+    ErrorDetail:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: name
+        message:
+          type: string
+          example: Поле не должно быть пустым
+
+  responses:
+    BadRequest:
+      description: Запрос содержит некорректные данные или не содержит обязательных полей
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: VALIDATION_ERROR
+            message: Запрос содержит некорректные данные
+            details:
+              - field: name
+                message: Поле обязательно
+
+    HouseNotFound:
+      description: Дом с указанным идентификатором не найден
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: HOUSE_NOT_FOUND
+            message: Дом не найден
+
+    AutomationNotFound:
+      description: Автоматизация не найдена
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: AUTOMATION_NOT_FOUND
+            message: Дом не найден
+
+    AutomationOrHouseNotFound:
+      description: Дом или автоматизация не найдены
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            automationOrHouseNotFound:
+              summary: Автоматизация не найдена
+              value:
+                code: AUTOMATION_NOT_FOUND
+                message: Автоматизация не найдена
+            houseNotFound:
+              summary: Дом не найден
+              value:
+                code: HOUSE_NOT_FOUND
+                message: Дом не найден
+
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            code: INTERNAL_ERROR
+            message: Не удалось обработать запрос
